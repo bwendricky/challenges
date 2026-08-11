@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Desafios de Creators</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f9f9f7; --surface-1:#fcfcfb; --surface-2:#ffffff;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#898781;
+    --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.10);
+    --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a; --series-4:#eda100;
+    --good:#0ca30c; --good-bg:#e7f7e7; --critical:#d03b3b; --critical-bg:#fbeaea;
+    --warning:#fab219; --warning-bg:#fff6e2;
+    --shadow: 0 1px 2px rgba(11,11,11,0.06), 0 1px 8px rgba(11,11,11,0.05);
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --page:#0d0d0d; --surface-1:#1a1a19; --surface-2:#211f1e;
+      --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#898781;
+      --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+      --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500;
+      --good:#0ca30c; --good-bg:#0f2210; --critical:#e66767; --critical-bg:#2b1414;
+      --warning:#fab219; --warning-bg:#2a2110;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 1px 8px rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0d0d0d; --surface-1:#1a1a19; --surface-2:#211f1e;
+    --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#898781;
+    --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500;
+    --good:#0ca30c; --good-bg:#0f2210; --critical:#e66767; --critical-bg:#2b1414;
+    --warning:#fab219; --warning-bg:#2a2110;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 1px 8px rgba(0,0,0,0.3);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--page);color:var(--text-primary);
+    font-family: system-ui,-apple-system,"Segoe UI",sans-serif;}
+  body{min-height:100vh;}
+  h1,h2,h3,h4{margin:0;font-weight:600;}
+  p{margin:0;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select{font-family:inherit;}
+  ::selection{background:var(--series-1);color:#fff;}
+
+  /* ---------- layout shells ---------- */
+  #app-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;background:var(--surface-1);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:40;
+  }
+  #app-header .brand{display:flex;align-items:center;gap:10px;}
+  #app-header .brand-badge{
+    width:30px;height:30px;border-radius:8px;background:var(--series-1);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;
+  }
+  #app-header h1{font-size:15px;}
+  #app-header .campaign-name{font-size:12px;color:var(--text-secondary);}
+  #app-header .actions{display:flex;gap:8px;align-items:center;}
+  .btn{
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);
+    padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;
+    display:inline-flex;align-items:center;gap:6px;transition:background .12s;
+  }
+  .btn:hover{background:var(--grid);}
+  .btn-primary{background:var(--series-1);border-color:var(--series-1);color:#fff;}
+  .btn-primary:hover{opacity:.92;background:var(--series-1);}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:7px;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  main{max-width:1240px;margin:0 auto;padding:24px;}
+  .hidden{display:none !important;}
+
+  /* ---------- upload screen ---------- */
+  #upload-screen{max-width:720px;margin:48px auto;padding:0 24px;}
+  .upload-card{
+    background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);
+    padding:40px;text-align:center;box-shadow:var(--shadow);
+  }
+  .dropzone{
+    border:2px dashed var(--baseline);border-radius:10px;padding:44px 20px;margin-top:20px;
+    transition:border-color .12s, background .12s;
+  }
+  .dropzone.drag-over{border-color:var(--series-1);background:var(--good-bg);}
+  .dropzone .icon{font-size:34px;margin-bottom:10px;}
+  .dropzone p{color:var(--text-secondary);font-size:13px;margin-top:6px;}
+  .upload-hint{margin-top:22px;font-size:12px;color:var(--text-muted);line-height:1.6;text-align:left;
+    background:var(--page);border-radius:8px;padding:14px 16px;border:1px solid var(--border);}
+  .upload-hint b{color:var(--text-secondary);}
+
+  /* ---------- mapping modal ---------- */
+  #mapping-screen{max-width:820px;margin:32px auto;padding:0 24px 60px;}
+  .map-card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);
+    padding:28px 32px;box-shadow:var(--shadow);}
+  .map-card h2{font-size:18px;}
+  .map-sub{color:var(--text-secondary);font-size:13px;margin-top:4px;}
+  .map-section{margin-top:26px;padding-top:20px;border-top:1px solid var(--border);}
+  .map-section:first-of-type{border-top:none;margin-top:20px;padding-top:0;}
+  .map-section h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);}
+  .map-row{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;}
+  .map-field{flex:1 1 220px;}
+  .map-field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--text-primary);}
+  .map-field .req{color:var(--critical);}
+  .map-field select, .map-field input[type=text], .map-field input[type=number], .map-field input[type=date]{
+    width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;
+    background:var(--surface-2);color:var(--text-primary);font-size:13px;
+  }
+  .map-field .field-hint{font-size:11.5px;color:var(--text-muted);margin-top:4px;}
+  .radio-group{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+  .radio-opt{display:flex;align-items:center;gap:8px;font-size:13px;}
+  .radio-opt input{margin:0;}
+  .map-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:28px;}
+
+  /* ---------- dashboard shell ---------- */
+  .config-bar{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:var(--surface-1);
+    border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;
+  }
+  .config-item label{display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .config-item input, .config-item select{
+    padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);
+    color:var(--text-primary);font-size:13px;
+  }
+  .config-item.checkbox{display:flex;align-items:center;gap:6px;padding-bottom:6px;}
+  .config-item.checkbox label{margin:0;text-transform:none;font-size:12.5px;font-weight:500;}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+  .tab-btn{
+    padding:10px 16px;font-size:13.5px;font-weight:500;color:var(--text-secondary);
+    background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tab-btn.active{color:var(--series-1);border-bottom-color:var(--series-1);font-weight:600;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* ---------- stat tiles ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+  .stat-tile{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);}
+  .stat-tile .label{font-size:12px;color:var(--text-secondary);font-weight:500;}
+  .stat-tile .value{font-size:26px;font-weight:600;margin-top:6px;}
+  .stat-tile .sub{font-size:11.5px;color:var(--text-muted);margin-top:3px;}
+
+  /* ---------- charts ---------- */
+  .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:20px;}
+  .chart-card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 20px;box-shadow:var(--shadow);}
+  .chart-card.wide{grid-column:1/-1;}
+  .chart-card h4{font-size:13.5px;}
+  .chart-card .chart-note{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+  .chart-body{margin-top:14px;}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);}
+  .legend-swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .bar-row .bar-label{width:150px;flex-shrink:0;font-size:12px;color:var(--text-secondary);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-row .bar-track{flex:1;background:var(--grid);border-radius:4px;height:16px;position:relative;overflow:hidden;}
+  .bar-row .bar-fill{height:100%;border-radius:4px;min-width:2px;}
+  .bar-row .bar-value{width:40px;text-align:right;font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+
+  .viz-tooltip{
+    position:fixed;pointer-events:none;background:var(--text-primary);color:var(--page);
+    font-size:11.5px;padding:6px 9px;border-radius:6px;z-index:200;opacity:0;transition:opacity .08s;
+    max-width:220px;line-height:1.4;box-shadow:var(--shadow);
+  }
+  .viz-tooltip.show{opacity:1;}
+
+  /* ---------- status badges ---------- */
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;
+    padding:3px 8px;border-radius:20px;white-space:nowrap;}
+  .badge-good{background:var(--good-bg);color:var(--good);}
+  .badge-critical{background:var(--critical-bg);color:var(--critical);}
+  .badge-neutral{background:var(--grid);color:var(--text-secondary);}
+  .badge-warning{background:var(--warning-bg);color:#946200;}
+
+  /* ---------- filter row ---------- */
+  .filter-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;
+    background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+  .filter-item label{display:block;font-size:10.5px;color:var(--text-muted);margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .filter-item input, .filter-item select{
+    padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);
+    color:var(--text-primary);font-size:12.5px;min-width:120px;
+  }
+  .filter-count{margin-left:auto;font-size:12px;color:var(--text-muted);align-self:center;}
+
+  /* ---------- tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);
+    padding:8px 10px;border-bottom:1px solid var(--baseline);cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  thead th:hover{color:var(--text-primary);}
+  thead th.sorted::after{content:" ▾";font-size:9px;}
+  tbody td{padding:9px 10px;border-bottom:1px solid var(--grid);color:var(--text-secondary);vertical-align:middle;}
+  tbody tr:hover{background:var(--page);}
+  .table-wrap{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);
+    padding:6px 14px 14px;box-shadow:var(--shadow);overflow-x:auto;}
+  .name-cell{color:var(--text-primary);font-weight:600;}
+  .thumb-btn{width:34px;height:34px;border-radius:6px;object-fit:cover;border:1px solid var(--border);cursor:pointer;}
+  td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
+
+  /* ---------- gallery ---------- */
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;}
+  .gallery-card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;overflow:hidden;
+    box-shadow:var(--shadow);cursor:pointer;transition:transform .1s;}
+  .gallery-card:hover{transform:translateY(-2px);}
+  .gallery-thumb{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--grid);display:block;}
+  .gallery-meta{padding:9px 10px;}
+  .gallery-meta .g-creator{font-size:12px;font-weight:600;color:var(--text-primary);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .gallery-meta .g-date{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .gallery-meta .g-badges{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+  .empty-state{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:13px;}
+
+  /* ---------- lightbox ---------- */
+  #lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.72);display:none;align-items:center;justify-content:center;
+    z-index:300;padding:30px;}
+  #lightbox.show{display:flex;}
+  .lightbox-card{background:var(--surface-1);border-radius:14px;max-width:900px;width:100%;max-height:90vh;
+    overflow:auto;display:flex;flex-wrap:wrap;box-shadow:0 10px 40px rgba(0,0,0,0.4);}
+  .lightbox-img-wrap{flex:1 1 420px;background:var(--page);display:flex;align-items:center;justify-content:center;padding:10px;}
+  .lightbox-img-wrap img{max-width:100%;max-height:70vh;border-radius:8px;}
+  .lightbox-info{flex:1 1 280px;padding:22px;}
+  .lightbox-info h3{font-size:16px;margin-bottom:12px;}
+  .lightbox-info dl{margin:0;}
+  .lightbox-info dt{font-size:11px;text-transform:uppercase;color:var(--text-muted);margin-top:12px;font-weight:600;}
+  .lightbox-info dd{margin:3px 0 0;font-size:13px;color:var(--text-primary);}
+  .lightbox-close{position:absolute;top:18px;right:24px;background:rgba(255,255,255,0.15);color:#fff;border:none;
+    width:34px;height:34px;border-radius:50%;font-size:18px;}
+  .kw-chip{display:inline-block;background:var(--grid);color:var(--text-secondary);font-size:11px;
+    padding:2px 8px;border-radius:12px;margin:2px 4px 0 0;}
+
+  footer{max-width:1240px;margin:20px auto 60px;padding:0 24px;color:var(--text-muted);font-size:11.5px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="app-header">
+  <div class="brand">
+    <div class="brand-badge">C</div>
+    <div>
+      <h1>Dashboard de Desafios de Creators</h1>
+      <div class="campaign-name" id="campaign-name-label">Nenhum CSV importado</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-sm" id="theme-toggle">🌙 Modo escuro</button>
+    <button class="btn btn-sm hidden" id="btn-new-csv">↻ Importar novo CSV</button>
+  </div>
+</div>
+
+<!-- ============ UPLOAD SCREEN ============ -->
+<div id="upload-screen">
+  <div class="upload-card">
+    <h2>Dashboard de Desafios de Creators</h2>
+    <p class="map-sub">Importe o CSV de submissões de qualquer campanha para gerar a análise.</p>
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📄</div>
+      <p><b>Arraste o CSV aqui</b> ou clique para escolher o arquivo</p>
+      <input type="file" id="file-input" accept=".csv,text/csv" style="display:none;">
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" id="btn-pick-file">Escolher arquivo CSV</button>
+      </div>
+    </div>
+    <div class="upload-hint">
+      <b>Como funciona:</b> depois de importar, você mapeia as colunas do seu CSV (nome do criador, template,
+      data, thumbnail, Free/Pro, status) uma única vez. O mesmo processo funciona para qualquer campanha —
+      só muda o CSV.
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAPPING SCREEN ============ -->
+<div id="mapping-screen" class="hidden">
+  <div class="map-card">
+    <h2>Configurar campanha</h2>
+    <p class="map-sub" id="mapping-file-info">Mapeie as colunas do seu CSV e defina as regras do desafio.</p>
+
+    <div class="map-section">
+      <h3>Campos obrigatórios</h3>
+      <div class="map-row">
+        <div class="map-field">
+          <label>Nome do criador <span class="req">*</span></label>
+          <select id="map-creatorName"></select>
+        </div>
+        <div class="map-field">
+          <label>ID / Nome do template <span class="req">*</span></label>
+          <select id="map-templateId"></select>
+        </div>
+        <div class="map-field">
+          <label>Data (postagem ou revisão) <span class="req">*</span></label>
+          <select id="map-date"></select>
+          <div class="field-hint">Usada para validar o prazo do desafio.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-section">
+      <h3>Campos opcionais</h3>
+      <div class="map-row">
+        <div class="map-field">
+          <label>ID do criador</label>
+          <select id="map-creatorId"></select>
+          <div class="field-hint">Se vazio, usamos o nome como identificador.</div>
+        </div>
+        <div class="map-field">
+          <label>URL da thumbnail</label>
+          <select id="map-thumbnail"></select>
+        </div>
+        <div class="map-field">
+          <label>Palavras-chave / campanha</label>
+          <select id="map-keywords"></select>
+        </div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">
+          <label>Coluna Free / Pro</label>
+          <select id="map-isPro"></select>
+        </div>
+        <div class="map-field" id="pro-value-field" style="display:none;">
+          <label>Qual valor representa "Pro"?</label>
+          <select id="map-proValue"></select>
+        </div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">
+          <label>Coluna de status / motivo de rejeição</label>
+          <select id="map-status"></select>
+        </div>
+        <div class="map-field" id="status-mode-field" style="display:none;">
+          <label>Como identificar um item aprovado?</label>
+          <div class="radio-group">
+            <label class="radio-opt"><input type="radio" name="status-mode" value="empty" checked>
+              Célula vazia = aprovado (preenchida = rejeitado, com motivo)</label>
+            <label class="radio-opt"><input type="radio" name="status-mode" value="value">
+              Um valor específico indica aprovado — <input type="text" id="status-approved-text"
+                placeholder='ex: "Approved", "Sim"' style="width:180px;margin-left:4px;"></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-section">
+      <h3>Regras do desafio</h3>
+      <div class="map-row">
+        <div class="map-field">
+          <label>Mínimo de templates por criador</label>
+          <input type="number" id="cfg-minTemplates" value="5" min="1">
+        </div>
+        <div class="map-field">
+          <label>Prazo final do desafio</label>
+          <input type="date" id="cfg-deadline">
+          <div class="field-hint">Deixe em branco se este desafio não tem prazo.</div>
+        </div>
+        <div class="map-field">
+          <label style="visibility:hidden;">.</label>
+          <div class="radio-group">
+            <label class="radio-opt"><input type="checkbox" id="cfg-onlyApproved" checked>
+              Contar só templates <b>aprovados</b> para a meta</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-actions">
+      <button class="btn" id="btn-cancel-mapping">Voltar</button>
+      <button class="btn btn-primary" id="btn-confirm-mapping">Gerar dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<main id="dashboard" class="hidden">
+  <div class="config-bar">
+    <div class="config-item">
+      <label>Mínimo de templates</label>
+      <input type="number" id="live-minTemplates" min="1" style="width:80px;">
+    </div>
+    <div class="config-item">
+      <label>Prazo do desafio</label>
+      <input type="date" id="live-deadline">
+    </div>
+    <div class="config-item checkbox">
+      <input type="checkbox" id="live-onlyApproved">
+      <label for="live-onlyApproved">Contar só aprovados na meta</label>
+    </div>
+    <div class="config-item" style="margin-left:auto;">
+      <button class="btn btn-sm" id="btn-edit-mapping">⚙ Editar mapeamento de colunas</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">Visão Geral</button>
+    <button class="tab-btn" data-tab="creators">Criadores</button>
+    <button class="tab-btn" data-tab="gallery">Galeria</button>
+    <button class="tab-btn" data-tab="data">Dados brutos</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h4>Free vs Pro</h4>
+        <div class="chart-note">Distribuição dos templates contabilizados</div>
+        <div class="chart-body" id="chart-freepro"></div>
+      </div>
+      <div class="chart-card">
+        <h4>Aprovados vs Rejeitados</h4>
+        <div class="chart-note">Todas as submissões</div>
+        <div class="chart-body" id="chart-approval"></div>
+      </div>
+      <div class="chart-card">
+        <h4>Criadores: meta batida</h4>
+        <div class="chart-note" id="meta-note">Mínimo de templates por criador</div>
+        <div class="chart-body" id="chart-meta"></div>
+      </div>
+      <div class="chart-card">
+        <h4>No prazo vs Atrasado</h4>
+        <div class="chart-note" id="late-note">Templates enviados após o prazo final</div>
+        <div class="chart-body" id="chart-late"></div>
+      </div>
+      <div class="chart-card wide">
+        <h4>Submissões ao longo do tempo</h4>
+        <div class="chart-note">Linha tracejada marca o prazo final, quando definido</div>
+        <div class="chart-body" id="chart-timeline"></div>
+      </div>
+      <div class="chart-card wide">
+        <h4>Top criadores</h4>
+        <div class="chart-note" id="leaderboard-note">Templates contabilizados por criador</div>
+        <div class="chart-body" id="chart-leaderboard"></div>
+      </div>
+      <div class="chart-card wide" id="chart-reasons-card">
+        <h4>Principais motivos de rejeição</h4>
+        <div class="chart-body" id="chart-reasons"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATORS -->
+  <div class="tab-panel" id="tab-creators">
+    <div class="filter-row">
+      <div class="filter-item">
+        <label>Buscar criador</label>
+        <input type="text" id="filter-creator-search" placeholder="Nome...">
+      </div>
+      <div class="filter-item">
+        <label>Meta</label>
+        <select id="filter-creator-meta">
+          <option value="">Todos</option>
+          <option value="yes">Bateu a meta</option>
+          <option value="no">Não bateu</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <label>Prazo</label>
+        <select id="filter-creator-deadline">
+          <option value="">Todos</option>
+          <option value="yes">Meta dentro do prazo</option>
+          <option value="no">Meta fora do prazo</option>
+        </select>
+      </div>
+      <div class="filter-count" id="creators-count"></div>
+      <button class="btn btn-sm" id="btn-export-creators">⬇ Exportar CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table id="creators-table">
+        <thead><tr>
+          <th data-key="name">Criador</th>
+          <th data-key="total" class="num">Enviados</th>
+          <th data-key="approved" class="num">Aprovados</th>
+          <th data-key="rejected" class="num">Rejeitados</th>
+          <th data-key="proPct" class="num">% Pro</th>
+          <th data-key="onTimeCounted" class="num">No prazo</th>
+          <th data-key="lateCounted" class="num">Após o prazo</th>
+          <th data-key="meetsMin">Meta mínima</th>
+          <th data-key="meetsMinOnTime">Meta no prazo</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="creators-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GALLERY -->
+  <div class="tab-panel" id="tab-gallery">
+    <div class="filter-row">
+      <div class="filter-item">
+        <label>Buscar (template / palavra-chave)</label>
+        <input type="text" id="filter-gallery-search" placeholder="Buscar...">
+      </div>
+      <div class="filter-item">
+        <label>Criador</label>
+        <select id="filter-gallery-creator"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Status</label>
+        <select id="filter-gallery-status">
+          <option value="">Todos</option>
+          <option value="approved">Aprovado</option>
+          <option value="rejected">Rejeitado</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <label>Tipo</label>
+        <select id="filter-gallery-type">
+          <option value="">Todos</option>
+          <option value="pro">Pro</option>
+          <option value="free">Free</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <label>Prazo</label>
+        <select id="filter-gallery-deadline">
+          <option value="">Todos</option>
+          <option value="ontime">No prazo</option>
+          <option value="late">Atrasado</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <label>De</label>
+        <input type="date" id="filter-gallery-from">
+      </div>
+      <div class="filter-item">
+        <label>Até</label>
+        <input type="date" id="filter-gallery-to">
+      </div>
+      <div class="filter-count" id="gallery-count"></div>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+
+  <!-- RAW DATA -->
+  <div class="tab-panel" id="tab-data">
+    <div class="filter-row">
+      <div class="filter-item" style="flex:1;">
+        <label>Buscar em todos os campos</label>
+        <input type="text" id="filter-data-search" placeholder="Buscar..." style="width:100%;min-width:200px;">
+      </div>
+      <div class="filter-count" id="data-count"></div>
+    </div>
+    <div class="table-wrap">
+      <table id="data-table">
+        <thead><tr>
+          <th>Thumb</th><th>Criador</th><th>Template</th><th>Data</th><th>Tipo</th><th>Status</th><th>Prazo</th>
+        </tr></thead>
+        <tbody id="data-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer>Dashboard genérico de desafios de creators — funciona com qualquer CSV de submissões.</footer>
+
+<div id="lightbox">
+  <div class="lightbox-card" id="lightbox-card"></div>
+</div>
+<div class="viz-tooltip" id="viz-tooltip"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   STATE
+============================================================ */
+const state = {
+  headers: [],
+  rawRows: [],
+  fileName: "",
+  mapping: { creatorName:"", creatorId:"", templateId:"", date:"", thumbnail:"", keywords:"", isPro:"", proValue:"", status:"", statusMode:"empty", statusApprovedText:"" },
+  settings: { minTemplates:5, deadline:"", onlyApproved:true },
+  records: [],
+  sort: { key:"total", dir:"desc" }
+};
+
+const $ = (sel, root) => (root||document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root||document).querySelectorAll(sel));
+
+/* ============================================================
+   THEME TOGGLE
+============================================================ */
+const THEME_KEY = "ccd-dashboard-theme";
+function systemPrefersDark(){ return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }
+function currentTheme(){ return localStorage.getItem(THEME_KEY) || (systemPrefersDark() ? "dark" : "light"); }
+function applyTheme(theme){
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = $("#theme-toggle");
+  if (btn) btn.textContent = theme === "dark" ? "☀️ Modo claro" : "🌙 Modo escuro";
+}
+applyTheme(currentTheme());
+$("#theme-toggle").addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
+/* ============================================================
+   CSV PARSER (RFC4180-ish, handles quotes / embedded newlines)
+============================================================ */
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [], field = "", i = 0, inQuotes = false;
+  const len = text.length;
+  while (i < len){
+    const c = text[i];
+    if (inQuotes){
+      if (c === '"'){
+        if (text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQuotes = false; i++; continue;
+      }
+      field += c; i++; continue;
+    } else {
+      if (c === '"'){ inQuotes = true; i++; continue; }
+      if (c === ','){ row.push(field); field = ""; i++; continue; }
+      if (c === '\r'){ i++; continue; }
+      if (c === '\n'){ row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+      field += c; i++; continue;
+    }
+  }
+  if (field.length || row.length){ row.push(field); rows.push(row); }
+  while (rows.length && rows[rows.length-1].every(f => f === "")) rows.pop();
+  if (!rows.length) return { headers:[], rows:[] };
+  const headers = rows[0].map(h => h.trim());
+  const dataRows = rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h,idx) => obj[h] = r[idx] !== undefined ? r[idx] : "");
+    return obj;
+  });
+  return { headers, rows: dataRows };
+}
+
+/* ============================================================
+   FIELD AUTO-DETECTION
+============================================================ */
+const GUESS_KEYWORDS = {
+  creatorName: ["display name","creator name","criador","brand display","nome do criador","author name","nome"],
+  creatorId: ["creator id","brand id","author id","id do criador","user id"],
+  templateId: ["template id","template","design id","id do template","resource id"],
+  date: ["reviewed at","posted date","submitted","postagem","data","date"],
+  thumbnail: ["thumbnail","thumb","image","imagem","preview"],
+  isPro: ["is pro","pro resource","free / pro","free/pro","plano","tier"],
+  status: ["rejection reason","status","motivo","reject","aprova"],
+  keywords: ["keyword","tag","campanha","campaign"]
+};
+function guessColumn(headers, field, taken){
+  const kws = GUESS_KEYWORDS[field] || [];
+  let best = "", bestScore = 0;
+  headers.forEach(h => {
+    if (taken.has(h)) return;
+    const hl = h.toLowerCase();
+    kws.forEach((k, idx) => {
+      if (hl.includes(k)){
+        const score = kws.length - idx + (hl === k ? 5 : 0);
+        if (score > bestScore){ bestScore = score; best = h; }
+      }
+    });
+  });
+  return best;
+}
+
+/* ============================================================
+   UPLOAD SCREEN
+============================================================ */
+const dropzone = $("#dropzone");
+const fileInput = $("#file-input");
+$("#btn-pick-file").addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("click", (e) => { if (e.target.id !== "btn-pick-file") fileInput.click(); });
+fileInput.addEventListener("change", e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+["dragenter","dragover"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add("drag-over"); }));
+["dragleave","drop"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove("drag-over"); }));
+dropzone.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+
+function handleFile(file){
+  state.fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const { headers, rows } = parseCSV(reader.result);
+    if (!headers.length){ alert("Não consegui ler colunas nesse CSV."); return; }
+    state.headers = headers;
+    state.rawRows = rows;
+    showMappingScreen();
+  };
+  reader.onerror = () => alert("Erro ao ler o arquivo.");
+  reader.readAsText(file, "UTF-8");
+}
+
+/* ============================================================
+   MAPPING SCREEN
+============================================================ */
+const MAP_SELECT_IDS = {
+  creatorName:"map-creatorName", creatorId:"map-creatorId", templateId:"map-templateId",
+  date:"map-date", thumbnail:"map-thumbnail", keywords:"map-keywords",
+  isPro:"map-isPro", status:"map-status"
+};
+
+function showMappingScreen(){
+  $("#upload-screen").classList.add("hidden");
+  $("#mapping-screen").classList.remove("hidden");
+  $("#mapping-file-info").textContent = `Arquivo: ${state.fileName} · ${state.rawRows.length} linhas · ${state.headers.length} colunas`;
+
+  const taken = new Set();
+  const order = ["creatorName","templateId","date","creatorId","thumbnail","keywords","isPro","status"];
+  const guesses = {};
+  order.forEach(f => {
+    const g = guessColumn(state.headers, f, taken);
+    guesses[f] = g;
+    if (g) taken.add(g);
+  });
+
+  Object.keys(MAP_SELECT_IDS).forEach(field => {
+    const sel = $("#"+MAP_SELECT_IDS[field]);
+    const optional = !["creatorName","templateId","date"].includes(field);
+    sel.innerHTML = "";
+    if (optional){
+      const opt = document.createElement("option");
+      opt.value = ""; opt.textContent = "— nenhuma —";
+      sel.appendChild(opt);
+    }
+    state.headers.forEach(h => {
+      const opt = document.createElement("option");
+      opt.value = h; opt.textContent = h;
+      if (guesses[field] === h) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  updateProValueOptions();
+  updateStatusModeVisibility();
+
+  $("#map-isPro").onchange = updateProValueOptions;
+  $("#map-status").onchange = updateStatusModeVisibility;
+
+  const savedDeadline = state.settings.deadline;
+  $("#cfg-minTemplates").value = state.settings.minTemplates;
+  $("#cfg-deadline").value = savedDeadline;
+  $("#cfg-onlyApproved").checked = state.settings.onlyApproved;
+}
+
+function distinctValues(col, limit){
+  if (!col) return [];
+  const counts = new Map();
+  state.rawRows.forEach(r => {
+    const v = (r[col] || "").trim();
+    counts.set(v, (counts.get(v)||0)+1);
+  });
+  return Array.from(counts.entries()).sort((a,b)=>b[1]-a[1]).slice(0, limit||30);
+}
+
+function updateProValueOptions(){
+  const col = $("#map-isPro").value;
+  const field = $("#pro-value-field");
+  const sel = $("#map-proValue");
+  if (!col){ field.style.display = "none"; return; }
+  field.style.display = "";
+  const vals = distinctValues(col, 20);
+  sel.innerHTML = "";
+  const proLike = ["yes","sim","pro","true","verdadeiro","y","1"];
+  let bestVal = vals.length ? vals[0][0] : "";
+  vals.forEach(([v,count]) => {
+    const opt = document.createElement("option");
+    opt.value = v; opt.textContent = `"${v || "(vazio)"}" (${count})`;
+    sel.appendChild(opt);
+    if (proLike.includes(v.toLowerCase())) bestVal = v;
+  });
+  sel.value = bestVal;
+}
+
+function updateStatusModeVisibility(){
+  const col = $("#map-status").value;
+  $("#status-mode-field").style.display = col ? "" : "none";
+}
+
+$("#btn-cancel-mapping").addEventListener("click", () => {
+  $("#mapping-screen").classList.add("hidden");
+  $("#upload-screen").classList.remove("hidden");
+});
+
+$("#btn-confirm-mapping").addEventListener("click", () => {
+  const m = state.mapping;
+  m.creatorName = $("#map-creatorName").value;
+  m.creatorId = $("#map-creatorId").value;
+  m.templateId = $("#map-templateId").value;
+  m.date = $("#map-date").value;
+  m.thumbnail = $("#map-thumbnail").value;
+  m.keywords = $("#map-keywords").value;
+  m.isPro = $("#map-isPro").value;
+  m.proValue = m.isPro ? $("#map-proValue").value : "";
+  m.status = $("#map-status").value;
+  m.statusMode = document.querySelector('input[name="status-mode"]:checked').value;
+  m.statusApprovedText = $("#status-approved-text").value.trim().toLowerCase();
+
+  if (!m.creatorName || !m.templateId || !m.date){
+    alert("Preencha os campos obrigatórios: Nome do criador, Template e Data.");
+    return;
+  }
+
+  state.settings.minTemplates = Math.max(1, parseInt($("#cfg-minTemplates").value, 10) || 5);
+  state.settings.deadline = $("#cfg-deadline").value || "";
+  state.settings.onlyApproved = $("#cfg-onlyApproved").checked;
+
+  buildRecords();
+  $("#mapping-screen").classList.add("hidden");
+  $("#btn-new-csv").classList.remove("hidden");
+  $("#dashboard").classList.remove("hidden");
+  $("#campaign-name-label").textContent = state.fileName;
+  $("#live-minTemplates").value = state.settings.minTemplates;
+  $("#live-deadline").value = state.settings.deadline;
+  $("#live-onlyApproved").checked = state.settings.onlyApproved;
+  renderAll();
+});
+
+$("#btn-new-csv").addEventListener("click", () => {
+  if (!confirm("Importar um novo CSV? Os dados atuais serão substituídos.")) return;
+  location.reload();
+});
+$("#btn-edit-mapping").addEventListener("click", () => {
+  $("#dashboard").classList.add("hidden");
+  showMappingScreen();
+  $("#mapping-screen").classList.remove("hidden");
+});
+
+/* ============================================================
+   BUILD RECORDS
+============================================================ */
+function parseDate(str){
+  if (!str) return null;
+  str = str.trim();
+  let d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m){
+    let [, a, b, y] = m;
+    if (y.length === 2) y = "20"+y;
+    d = new Date(`${y}-${b.padStart(2,"0")}-${a.padStart(2,"0")}`);
+    if (!isNaN(d.getTime())) return d;
+  }
+  return null;
+}
+function fmtDate(d){
+  if (!d) return "—";
+  return d.toISOString().slice(0,10);
+}
+
+function buildRecords(){
+  const m = state.mapping;
+  state.records = state.rawRows.map((r, idx) => {
+    const creator = (r[m.creatorName] || "Desconhecido").trim() || "Desconhecido";
+    const creatorId = m.creatorId ? (r[m.creatorId]||"").trim() : creator;
+    const templateId = (r[m.templateId] || `#${idx}`).trim();
+    const dateRaw = m.date ? r[m.date] : "";
+    const date = parseDate(dateRaw);
+    const thumbnail = m.thumbnail ? (r[m.thumbnail]||"").trim() : "";
+    let keywords = m.keywords ? (r[m.keywords]||"").trim() : "";
+    let isPro = false;
+    if (m.isPro){
+      isPro = (r[m.isPro]||"").trim() === m.proValue;
+    }
+    let approved = true, statusRaw = "";
+    if (m.status){
+      statusRaw = (r[m.status]||"").trim();
+      if (m.statusMode === "empty"){
+        approved = statusRaw === "";
+      } else {
+        approved = m.statusApprovedText ? statusRaw.toLowerCase().includes(m.statusApprovedText) : statusRaw !== "";
+      }
+    }
+    return { creator, creatorId: creatorId||creator, templateId, date, dateRaw, thumbnail, keywords, isPro, approved, statusRaw, raw:r };
+  });
+}
+
+/* ============================================================
+   DEADLINE HELPERS
+============================================================ */
+function getDeadlineDate(){
+  // Forced to UTC (Z) to match parseDate(), which treats date-only CSV values
+  // ("2026-07-23") as UTC per the ISO 8601 spec — keeps comparisons timezone-safe.
+  return state.settings.deadline ? new Date(state.settings.deadline+"T23:59:59Z") : null;
+}
+function isLate(rec){
+  const dl = getDeadlineDate();
+  if (!dl) return false;
+  return !rec.date || rec.date > dl;
+}
+
+/* ============================================================
+   COMPUTE CREATOR STATS
+============================================================ */
+function computeCreatorStats(){
+  const byCreator = new Map();
+  state.records.forEach(rec => {
+    if (!byCreator.has(rec.creatorId)) byCreator.set(rec.creatorId, { name: rec.creator, id: rec.creatorId, items: [] });
+    byCreator.get(rec.creatorId).items.push(rec);
+  });
+  const deadline = getDeadlineDate();
+  const onlyApproved = state.settings.onlyApproved;
+  const min = state.settings.minTemplates;
+
+  return Array.from(byCreator.values()).map(c => {
+    const total = c.items.length;
+    const approved = c.items.filter(i => i.approved).length;
+    const rejected = total - approved;
+    const counted = onlyApproved ? c.items.filter(i => i.approved) : c.items;
+    const countedTotal = counted.length;
+    const pro = counted.filter(i => i.isPro).length;
+    const free = countedTotal - pro;
+    const proPct = countedTotal ? Math.round((pro/countedTotal)*100) : 0;
+
+    let onTimeCounted, lateCounted;
+    if (deadline){
+      onTimeCounted = counted.filter(i => i.date && i.date <= deadline).length;
+      lateCounted = counted.filter(i => !i.date || i.date > deadline).length;
+    } else {
+      onTimeCounted = countedTotal; lateCounted = 0;
+    }
+    const meetsMin = countedTotal >= min;
+    const meetsMinOnTime = deadline ? (onTimeCounted >= min) : meetsMin;
+
+    return { name:c.name, id:c.id, total, approved, rejected, countedTotal, pro, free, proPct,
+      onTimeCounted, lateCounted, meetsMin, meetsMinOnTime, items:c.items };
+  });
+}
+
+/* ============================================================
+   TOOLTIP
+============================================================ */
+const tooltipEl = $("#viz-tooltip");
+function showTooltip(html, x, y){
+  tooltipEl.innerHTML = html;
+  tooltipEl.style.left = (x+14)+"px";
+  tooltipEl.style.top = (y+14)+"px";
+  tooltipEl.classList.add("show");
+}
+function hideTooltip(){ tooltipEl.classList.remove("show"); }
+
+/* ============================================================
+   CHART HELPERS (inline SVG, no external libs)
+============================================================ */
+function svgEl(tag, attrs){
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs||{}).forEach(([k,v]) => el.setAttribute(k, v));
+  return el;
+}
+
+function renderDonut(container, data, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const total = data.reduce((s,d)=>s+d.value,0);
+  const size = 160, r = 62, cx = size/2, cy = size/2, strokeW = 22, gapDeg = total ? (2 / (2*Math.PI*r) ) * 360 : 0;
+  const svg = svgEl("svg", { viewBox:`0 0 ${size} ${size}`, width:"100%", height:"180", style:"max-width:200px;display:block;margin:0 auto;" });
+  let angle = -90;
+  if (total === 0){
+    container.innerHTML = '<div class="empty-state">Sem dados</div>';
+    return;
+  }
+  data.forEach(d => {
+    if (d.value <= 0) return;
+    const frac = d.value/total;
+    const sweep = frac*360 - (data.length>1 ? gapDeg : 0);
+    const start = angle;
+    const end = angle + Math.max(sweep,0.001);
+    const large = (end-start) > 180 ? 1 : 0;
+    const p1 = polar(cx,cy,r,start), p2 = polar(cx,cy,r,end);
+    const path = svgEl("path", {
+      d:`M ${p1.x} ${p1.y} A ${r} ${r} 0 ${large} 1 ${p2.x} ${p2.y}`,
+      fill:"none", stroke:d.color, "stroke-width":strokeW, "stroke-linecap":"butt"
+    });
+    path.addEventListener("mousemove", e => showTooltip(`<b>${d.label}</b><br>${d.value} (${Math.round(frac*100)}%)`, e.clientX, e.clientY));
+    path.addEventListener("mouseleave", hideTooltip);
+    svg.appendChild(path);
+    angle += frac*360;
+  });
+  const centerText = svgEl("text", { x:cx, y:cy-4, "text-anchor":"middle", "font-size":"20", "font-weight":"600", fill:"var(--text-primary)" });
+  centerText.textContent = total;
+  const centerSub = svgEl("text", { x:cx, y:cy+14, "text-anchor":"middle", "font-size":"10", fill:"var(--text-muted)" });
+  centerSub.textContent = opts.centerLabel || "total";
+  svg.appendChild(centerText); svg.appendChild(centerSub);
+  container.appendChild(svg);
+
+  const legend = document.createElement("div");
+  legend.className = "legend";
+  data.forEach(d => {
+    const pct = total ? Math.round((d.value/total)*100) : 0;
+    const item = document.createElement("div");
+    item.className = "legend-item";
+    item.innerHTML = `<span class="legend-swatch" style="background:${d.color}"></span>${d.label}: <b style="color:var(--text-primary)">${d.value}</b> (${pct}%)`;
+    legend.appendChild(item);
+  });
+  container.appendChild(legend);
+}
+function polar(cx,cy,r,deg){ const rad = (deg-0)*Math.PI/180; return { x: cx + r*Math.cos(rad), y: cy + r*Math.sin(rad) }; }
+
+function renderHBars(container, data, color){
+  container.innerHTML = "";
+  if (!data.length){ container.innerHTML = '<div class="empty-state">Sem dados</div>'; return; }
+  const max = Math.max(...data.map(d=>d.value), 1);
+  data.forEach(d => {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    const pct = (d.value/max)*100;
+    row.innerHTML = `
+      <div class="bar-label" title="${d.label}">${d.label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="bar-value">${d.value}</div>`;
+    const fillEl = row.querySelector(".bar-fill");
+    fillEl.addEventListener("mousemove", e => showTooltip(`<b>${d.label}</b><br>${d.value}`, e.clientX, e.clientY));
+    fillEl.addEventListener("mouseleave", hideTooltip);
+    container.appendChild(row);
+  });
+}
+
+function renderTimeline(container, buckets, deadlineStr){
+  container.innerHTML = "";
+  if (!buckets.length){ container.innerHTML = '<div class="empty-state">Sem dados de data</div>'; return; }
+  const w = Math.max(container.clientWidth || 600, 300), h = 200;
+  const padL = 34, padB = 26, padT = 14, padR = 14;
+  const innerW = w-padL-padR, innerH = h-padT-padB;
+  const max = Math.max(...buckets.map(b=>b.value), 1);
+  const barW = Math.max(Math.min(innerW/buckets.length - 4, 30), 3);
+  const step = innerW/buckets.length;
+  const svg = svgEl("svg", { viewBox:`0 0 ${w} ${h}`, width:"100%", height:h, style:"display:block;" });
+
+  [0,0.5,1].forEach(f => {
+    const y = padT + innerH*(1-f);
+    svg.appendChild(svgEl("line", { x1:padL, x2:w-padR, y1:y, y2:y, stroke:"var(--grid)", "stroke-width":1 }));
+    const t = svgEl("text", { x:padL-6, y:y+3, "text-anchor":"end", "font-size":"9", fill:"var(--text-muted)" });
+    t.textContent = Math.round(max*f);
+    svg.appendChild(t);
+  });
+
+  buckets.forEach((b, i) => {
+    const bh = (b.value/max)*innerH;
+    const x = padL + i*step + (step-barW)/2;
+    const y = padT + innerH - bh;
+    const rect = svgEl("rect", { x, y, width:barW, height:Math.max(bh,0), rx:3, fill:"var(--series-1)" });
+    rect.addEventListener("mousemove", e => showTooltip(`<b>${b.label}</b><br>${b.value} template(s)`, e.clientX, e.clientY));
+    rect.addEventListener("mouseleave", hideTooltip);
+    svg.appendChild(rect);
+    if (buckets.length <= 20 || i % Math.ceil(buckets.length/12) === 0){
+      const lbl = svgEl("text", { x: x+barW/2, y: h-8, "text-anchor":"middle", "font-size":"8.5", fill:"var(--text-muted)" });
+      lbl.textContent = b.label.slice(5);
+      svg.appendChild(lbl);
+    }
+  });
+
+  if (deadlineStr){
+    const idx = buckets.findIndex(b => b.label === deadlineStr);
+    let xPos = null;
+    if (idx >= 0){ xPos = padL + idx*step + step/2; }
+    else {
+      const first = buckets[0].label, last = buckets[buckets.length-1].label;
+      if (deadlineStr >= first && deadlineStr <= last){
+        const totalSpan = buckets.length;
+        let approxIdx = buckets.findIndex(b => b.label > deadlineStr);
+        if (approxIdx < 0) approxIdx = buckets.length-1;
+        xPos = padL + approxIdx*step;
+      }
+    }
+    if (xPos !== null){
+      svg.appendChild(svgEl("line", { x1:xPos, x2:xPos, y1:padT, y2:padT+innerH, stroke:"var(--critical)", "stroke-width":1.5, "stroke-dasharray":"4,3" }));
+      const t = svgEl("text", { x:xPos, y:padT-3, "text-anchor":"middle", "font-size":"9", fill:"var(--critical)", "font-weight":"600" });
+      t.textContent = "Prazo";
+      svg.appendChild(t);
+    }
+  }
+  container.appendChild(svg);
+}
+
+/* ============================================================
+   RENDER: OVERVIEW
+============================================================ */
+function renderOverview(creatorStats){
+  const totalCreators = creatorStats.length;
+  const totalSubmitted = state.records.length;
+  const totalApproved = state.records.filter(r=>r.approved).length;
+  const approvalRate = totalSubmitted ? Math.round((totalApproved/totalSubmitted)*100) : 0;
+  const meetingMin = creatorStats.filter(c=>c.meetsMin).length;
+  const meetingMinOnTime = creatorStats.filter(c=>c.meetsMinOnTime).length;
+  const hasDeadline = !!state.settings.deadline;
+  const avgPerCreator = totalCreators ? (totalSubmitted/totalCreators).toFixed(1) : "0";
+  const lateCount = state.records.filter(r=>isLate(r)).length;
+  const latePct = totalSubmitted ? Math.round((lateCount/totalSubmitted)*100) : 0;
+
+  const stats = [
+    { label:"Criadores participantes", value:totalCreators },
+    { label:"Templates enviados", value:totalSubmitted, sub:`média de ${avgPerCreator} por criador` },
+    { label:"Templates aprovados", value:totalApproved, sub:`${approvalRate}% de aprovação` },
+    { label:"Meta batida", value:`${meetingMin}/${totalCreators}`, sub:`mínimo de ${state.settings.minTemplates} templates` },
+    { label: hasDeadline ? "Meta batida no prazo" : "Meta batida (sem prazo definido)", value:`${meetingMinOnTime}/${totalCreators}` },
+    { label: hasDeadline ? "Templates fora do prazo" : "Fora do prazo (defina um prazo)", value: hasDeadline ? lateCount : "—", sub: hasDeadline ? `${latePct}% do total enviado` : "" },
+  ];
+  $("#stat-grid").innerHTML = stats.map(s => `
+    <div class="stat-tile">
+      <div class="label">${s.label}</div>
+      <div class="value">${s.value}</div>
+      ${s.sub ? `<div class="sub">${s.sub}</div>` : ""}
+    </div>`).join("");
+
+  const countedRecords = state.settings.onlyApproved ? state.records.filter(r=>r.approved) : state.records;
+  const proCount = countedRecords.filter(r=>r.isPro).length;
+  const freeCount = countedRecords.length - proCount;
+  renderDonut($("#chart-freepro"), [
+    { label:"Free", value:freeCount, color:"var(--series-1)" },
+    { label:"Pro", value:proCount, color:"var(--series-2)" }
+  ].map(d=>({...d,color:resolveVar(d.color)})), { centerLabel:"templates" });
+
+  renderDonut($("#chart-approval"), [
+    { label:"Aprovados", value:totalApproved, color:resolveVar("var(--good)") },
+    { label:"Rejeitados", value:totalSubmitted-totalApproved, color:resolveVar("var(--critical)") }
+  ], { centerLabel:"templates" });
+
+  $("#meta-note").textContent = `Mínimo de ${state.settings.minTemplates} templates por criador` + (state.settings.onlyApproved ? " (aprovados)" : "");
+  renderDonut($("#chart-meta"), [
+    { label:"Bateram a meta", value:meetingMin, color:resolveVar("var(--good)") },
+    { label:"Não bateram", value:totalCreators-meetingMin, color:resolveVar("var(--critical)") }
+  ], { centerLabel:"criadores" });
+
+  $("#late-note").textContent = hasDeadline
+    ? `Prazo final: ${fmtDate(getDeadlineDate())}`
+    : "Defina o prazo do desafio na barra acima para habilitar";
+  if (hasDeadline){
+    renderDonut($("#chart-late"), [
+      { label:"No prazo", value:totalSubmitted-lateCount, color:resolveVar("var(--good)") },
+      { label:"Atrasado", value:lateCount, color:resolveVar("var(--warning)") }
+    ], { centerLabel:"templates" });
+  } else {
+    $("#chart-late").innerHTML = '<div class="empty-state">Sem prazo definido</div>';
+  }
+
+  const leaderboard = [...creatorStats].sort((a,b)=>b.countedTotal-a.countedTotal).slice(0,10)
+    .map(c => ({ label:c.name, value:c.countedTotal }));
+  $("#leaderboard-note").textContent = `Top 10 · ${state.settings.onlyApproved ? "templates aprovados" : "templates enviados"} por criador`;
+  renderHBars($("#chart-leaderboard"), leaderboard, resolveVar("var(--series-1)"));
+
+  const buckets = new Map();
+  state.records.forEach(r => {
+    const k = r.date ? fmtDate(r.date) : "sem data";
+    buckets.set(k, (buckets.get(k)||0)+1);
+  });
+  const sortedKeys = Array.from(buckets.keys()).filter(k=>k!=="sem data").sort();
+  const timelineData = sortedKeys.map(k => ({ label:k, value:buckets.get(k) }));
+  renderTimeline($("#chart-timeline"), timelineData, state.settings.deadline);
+
+  const reasonCounts = new Map();
+  state.records.filter(r=>!r.approved).forEach(r => {
+    let reasons = [];
+    try {
+      const parsed = JSON.parse(r.statusRaw);
+      reasons = Array.isArray(parsed) ? parsed : [String(parsed)];
+    } catch(e){ reasons = r.statusRaw ? [r.statusRaw] : ["Rejeitado"]; }
+    reasons.forEach(reason => {
+      reason = String(reason).trim();
+      if (!reason) return;
+      reasonCounts.set(reason, (reasonCounts.get(reason)||0)+1);
+    });
+  });
+  const reasonData = Array.from(reasonCounts.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([label,value])=>({label,value}));
+  $("#chart-reasons-card").style.display = state.mapping.status ? "" : "none";
+  renderHBars($("#chart-reasons"), reasonData, resolveVar("var(--series-2)"));
+}
+function resolveVar(v){
+  if (!v.startsWith("var(")) return v;
+  const name = v.slice(4,-1);
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || v;
+}
+
+/* ============================================================
+   RENDER: CREATORS TABLE
+============================================================ */
+let allCreatorStats = [];
+function renderCreators(){
+  allCreatorStats = computeCreatorStats();
+  const search = $("#filter-creator-search").value.trim().toLowerCase();
+  const metaFilter = $("#filter-creator-meta").value;
+  const deadlineFilter = $("#filter-creator-deadline").value;
+
+  let rows = allCreatorStats.filter(c => {
+    if (search && !c.name.toLowerCase().includes(search)) return false;
+    if (metaFilter === "yes" && !c.meetsMin) return false;
+    if (metaFilter === "no" && c.meetsMin) return false;
+    if (deadlineFilter === "yes" && !c.meetsMinOnTime) return false;
+    if (deadlineFilter === "no" && c.meetsMinOnTime) return false;
+    return true;
+  });
+
+  const { key, dir } = state.sort;
+  rows.sort((a,b) => {
+    let av = a[key], bv = b[key];
+    if (typeof av === "boolean") { av = av?1:0; bv = bv?1:0; }
+    if (typeof av === "string") return dir==="asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+    return dir==="asc" ? av-bv : bv-av;
+  });
+
+  $("#creators-count").textContent = `${rows.length} de ${allCreatorStats.length} criadores`;
+
+  $("#creators-tbody").innerHTML = rows.map(c => `
+    <tr>
+      <td class="name-cell">${escapeHtml(c.name)}</td>
+      <td class="num">${c.total}</td>
+      <td class="num">${c.approved}</td>
+      <td class="num">${c.rejected}</td>
+      <td class="num">${c.proPct}%</td>
+      <td class="num">${c.onTimeCounted}</td>
+      <td class="num">${c.lateCounted}</td>
+      <td>${c.meetsMin ? `<span class="badge badge-good">✓ Bateu</span>` : `<span class="badge badge-critical">✗ Faltou</span>`}</td>
+      <td>${c.meetsMinOnTime ? `<span class="badge badge-good">✓ No prazo</span>` : `<span class="badge badge-critical">✗ Fora</span>`}</td>
+      <td><button class="btn btn-sm view-creator-btn" data-id="${encodeURIComponent(c.id)}">Ver itens</button></td>
+    </tr>`).join("") || `<tr><td colspan="10"><div class="empty-state">Nenhum criador encontrado.</div></td></tr>`;
+
+  $$(".view-creator-btn").forEach(btn => btn.addEventListener("click", () => {
+    const id = decodeURIComponent(btn.dataset.id);
+    switchTab("gallery");
+    $("#filter-gallery-creator").value = id;
+    applyGalleryFilters();
+  }));
+
+  $$("#creators-table thead th[data-key]").forEach(th => {
+    th.classList.toggle("sorted", th.dataset.key === state.sort.key);
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+$$("#creators-table thead th[data-key]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.key;
+    if (state.sort.key === key) state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc";
+    else { state.sort.key = key; state.sort.dir = "desc"; }
+    renderCreators();
+  });
+});
+$("#filter-creator-search").addEventListener("input", renderCreators);
+$("#filter-creator-meta").addEventListener("change", renderCreators);
+$("#filter-creator-deadline").addEventListener("change", renderCreators);
+
+$("#btn-export-creators").addEventListener("click", () => {
+  const cols = ["name","total","approved","rejected","proPct","onTimeCounted","lateCounted","meetsMin","meetsMinOnTime"];
+  const header = ["Criador","Enviados","Aprovados","Rejeitados","% Pro","No prazo","Após prazo","Meta batida","Meta no prazo"];
+  const lines = [header.join(",")];
+  allCreatorStats.forEach(c => {
+    lines.push([c.name, c.total, c.approved, c.rejected, c.proPct, c.onTimeCounted, c.lateCounted,
+      c.meetsMin?"Sim":"Não", c.meetsMinOnTime?"Sim":"Não"].map(v => `"${String(v).replace(/"/g,'""')}"`).join(","));
+  });
+  const blob = new Blob([lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "validacao-criadores.csv"; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ============================================================
+   RENDER: GALLERY
+============================================================ */
+function populateGalleryCreatorFilter(){
+  const sel = $("#filter-gallery-creator");
+  const current = sel.value;
+  const creators = Array.from(new Set(state.records.map(r=>r.creatorId)))
+    .map(id => state.records.find(r=>r.creatorId===id))
+    .sort((a,b)=>a.creator.localeCompare(b.creator));
+  sel.innerHTML = '<option value="">Todos</option>' + creators.map(r =>
+    `<option value="${escapeHtml(r.creatorId)}">${escapeHtml(r.creator)}</option>`).join("");
+  sel.value = current;
+}
+
+function applyGalleryFilters(){
+  const search = $("#filter-gallery-search").value.trim().toLowerCase();
+  const creator = $("#filter-gallery-creator").value;
+  const status = $("#filter-gallery-status").value;
+  const type = $("#filter-gallery-type").value;
+  const deadlineFilter = $("#filter-gallery-deadline").value;
+  const from = $("#filter-gallery-from").value ? new Date($("#filter-gallery-from").value) : null;
+  const to = $("#filter-gallery-to").value ? new Date($("#filter-gallery-to").value+"T23:59:59") : null;
+
+  const filtered = state.records.filter(r => {
+    if (creator && r.creatorId !== creator) return false;
+    if (status === "approved" && !r.approved) return false;
+    if (status === "rejected" && r.approved) return false;
+    if (type === "pro" && !r.isPro) return false;
+    if (type === "free" && r.isPro) return false;
+    if (deadlineFilter === "ontime" && isLate(r)) return false;
+    if (deadlineFilter === "late" && !isLate(r)) return false;
+    if (from && (!r.date || r.date < from)) return false;
+    if (to && (!r.date || r.date > to)) return false;
+    if (search){
+      const hay = (r.templateId + " " + r.keywords + " " + r.creator).toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  $("#gallery-count").textContent = `${filtered.length} de ${state.records.length} templates`;
+  const grid = $("#gallery-grid");
+  if (!filtered.length){ grid.innerHTML = '<div class="empty-state">Nenhum template encontrado com esses filtros.</div>'; return; }
+
+  grid.innerHTML = filtered.slice(0, 500).map((r, i) => `
+    <div class="gallery-card" data-idx="${state.records.indexOf(r)}">
+      ${r.thumbnail ? `<img class="gallery-thumb" src="${escapeHtml(r.thumbnail)}" loading="lazy" alt="${escapeHtml(r.templateId)}">`
+        : `<div class="gallery-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px;">sem thumbnail</div>`}
+      <div class="gallery-meta">
+        <div class="g-creator">${escapeHtml(r.creator)}</div>
+        <div class="g-date">${r.date ? fmtDate(r.date) : "sem data"}</div>
+        <div class="g-badges">
+          ${r.approved ? `<span class="badge badge-good">Aprovado</span>` : `<span class="badge badge-critical">Rejeitado</span>`}
+          ${state.mapping.isPro ? (r.isPro ? `<span class="badge badge-neutral">Pro</span>` : `<span class="badge badge-neutral">Free</span>`) : ""}
+          ${isLate(r) ? `<span class="badge badge-warning">⏰ Atrasado</span>` : ""}
+        </div>
+      </div>
+    </div>`).join("");
+
+  $$(".gallery-card", grid).forEach(card => {
+    card.addEventListener("click", () => openLightbox(state.records[parseInt(card.dataset.idx,10)]));
+  });
+}
+["filter-gallery-search","filter-gallery-creator","filter-gallery-status","filter-gallery-type","filter-gallery-deadline","filter-gallery-from","filter-gallery-to"]
+  .forEach(id => $("#"+id).addEventListener("input", applyGalleryFilters));
+
+function openLightbox(r){
+  let keywords = [];
+  try { const p = JSON.parse(r.keywords); if (Array.isArray(p)) keywords = p; } catch(e){ if (r.keywords) keywords = [r.keywords]; }
+  $("#lightbox-card").innerHTML = `
+    <button class="lightbox-close" id="lightbox-close-btn">✕</button>
+    <div class="lightbox-img-wrap">
+      ${r.thumbnail ? `<img src="${escapeHtml(r.thumbnail)}" alt="">` : `<div class="empty-state">Sem thumbnail</div>`}
+    </div>
+    <div class="lightbox-info">
+      <h3>${escapeHtml(r.templateId)}</h3>
+      <dl>
+        <dt>Criador</dt><dd>${escapeHtml(r.creator)}</dd>
+        <dt>Data</dt><dd>${r.date ? fmtDate(r.date) : (r.dateRaw || "—")}</dd>
+        <dt>Status</dt><dd>${r.approved ? "Aprovado" : "Rejeitado" + (r.statusRaw ? ` — ${escapeHtml(r.statusRaw)}` : "")}</dd>
+        ${state.settings.deadline ? `<dt>Prazo</dt><dd>${isLate(r) ? "⏰ Atrasado" : "No prazo"}</dd>` : ""}
+        ${state.mapping.isPro ? `<dt>Tipo</dt><dd>${r.isPro ? "Pro" : "Free"}</dd>` : ""}
+        ${keywords.length ? `<dt>Palavras-chave</dt><dd>${keywords.map(k=>`<span class="kw-chip">${escapeHtml(k)}</span>`).join("")}</dd>` : ""}
+      </dl>
+    </div>`;
+  $("#lightbox").classList.add("show");
+  $("#lightbox-close-btn").addEventListener("click", closeLightbox);
+}
+function closeLightbox(){ $("#lightbox").classList.remove("show"); }
+$("#lightbox").addEventListener("click", e => { if (e.target.id === "lightbox") closeLightbox(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLightbox(); });
+
+/* ============================================================
+   RENDER: RAW DATA TABLE
+============================================================ */
+function renderDataTable(){
+  const search = $("#filter-data-search").value.trim().toLowerCase();
+  const filtered = state.records.filter(r => {
+    if (!search) return true;
+    return (r.creator+" "+r.templateId+" "+r.statusRaw+" "+r.keywords).toLowerCase().includes(search);
+  });
+  $("#data-count").textContent = `${filtered.length} de ${state.records.length} linhas`;
+  $("#data-tbody").innerHTML = filtered.slice(0,500).map(r => `
+    <tr>
+      <td>${r.thumbnail ? `<img class="thumb-btn" src="${escapeHtml(r.thumbnail)}" loading="lazy">` : ""}</td>
+      <td>${escapeHtml(r.creator)}</td>
+      <td>${escapeHtml(r.templateId)}</td>
+      <td>${r.date ? fmtDate(r.date) : (r.dateRaw||"—")}</td>
+      <td>${state.mapping.isPro ? (r.isPro?"Pro":"Free") : "—"}</td>
+      <td>${r.approved ? `<span class="badge badge-good">Aprovado</span>` : `<span class="badge badge-critical">Rejeitado</span>`}</td>
+      <td>${state.settings.deadline ? (isLate(r) ? `<span class="badge badge-warning">⏰ Atrasado</span>` : `<span class="badge badge-good">No prazo</span>`) : "—"}</td>
+    </tr>`).join("") || `<tr><td colspan="7"><div class="empty-state">Nada encontrado.</div></td></tr>`;
+  $$(".thumb-btn", $("#data-tbody")).forEach((img, i) => {
+    img.addEventListener("click", () => openLightbox(filtered[i]));
+  });
+}
+$("#filter-data-search").addEventListener("input", renderDataTable);
+
+/* ============================================================
+   TABS
+============================================================ */
+function switchTab(name){
+  $$(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  $$(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-"+name));
+}
+$$(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+/* ============================================================
+   LIVE CONFIG BAR
+============================================================ */
+function bindLiveConfig(){
+  $("#live-minTemplates").addEventListener("change", e => {
+    state.settings.minTemplates = Math.max(1, parseInt(e.target.value,10)||5);
+    renderAll();
+  });
+  $("#live-deadline").addEventListener("change", e => {
+    state.settings.deadline = e.target.value;
+    renderAll();
+  });
+  $("#live-onlyApproved").addEventListener("change", e => {
+    state.settings.onlyApproved = e.target.checked;
+    renderAll();
+  });
+}
+bindLiveConfig();
+
+/* ============================================================
+   RENDER ALL
+============================================================ */
+function renderAll(){
+  const creatorStats = computeCreatorStats();
+  renderOverview(creatorStats);
+  populateGalleryCreatorFilter();
+  renderCreators();
+  applyGalleryFilters();
+  renderDataTable();
+}
+
+})();
+</script>
+</body>
+</html>
